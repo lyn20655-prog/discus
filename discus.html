@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Mini Chat Scolaire</title>
+    <style>
+        body {
+            font-family: time new roman;
+            background:url("https://img.freepik.com/vecteurs-libre/fond-tableau-realiste-maths_23-2148159115.jpg?semt=ais_hybrid&w=740&q=80");
+            background-size:absolute;
+            background-position:center;
+        }
+        #chat {
+            width: 700px;
+            margin: auto;
+            background: white;
+            background-position:center;
+            padding: 28px;
+            border-radius: 10px;
+        }
+        #messages {
+            height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            margin-bottom: 10px;
+            padding: 5px;
+        }
+        img, video {
+            max-width: 100%;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="chat">
+    <h3>Mathematique TleC</h3>
+    <input id="username" placeholder="Ton nom"><br><br>
+
+    <div id="messages"></div>
+
+    <input id="message" placeholder="Message">
+    <input type="file" id="file">
+    <button onclick="sendMessage()">Envoyer</button>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+
+<script>
+    // ?? REMPLACE PAR TA CONFIGURATION FIREBASE
+// Import the functions you need from the SDKs you need
+const firebaseConfig = {
+    apiKey: "AIzaSyC_wEL0YS5a8zrQquQXdBIUg8XCb7pJ7F0",
+    authDomain: "evschool-25432.firebaseapp.com",
+    projectId: "evschool-25432",
+    storageBucket: "evschool-25432.firebasestorage.app",
+    messagingSenderId: "421188339252",
+    appId: "1:421188339252:web:e5d64e1fe758c1d3f7ec61",
+    measurementId: "G-56HR7N8G97"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+
+    const db = firebase.firestore();
+    const storage = firebase.storage();
+
+    const messagesDiv = document.getElementById("messages");
+
+    function sendMessage() {
+        const username = document.getElementById("username").value;
+        const text = document.getElementById("message").value;
+        const file = document.getElementById("file").files[0];
+
+        if (!username) return alert("Entre ton nom");
+
+        if (file) {
+            const ref = storage.ref("files/" + Date.now() + file.name);
+            ref.put(file).then(snapshot => {
+                snapshot.ref.getDownloadURL().then(url => {
+                    db.collection("messages").add({
+                        user: username,
+                        fileUrl: url,
+                        type: file.type,
+                        date: Date.now()
+                    });
+                });
+            });
+        } else {
+            db.collection("messages").add({
+                user: username,
+                text: text,
+                date: Date.now()
+            });
+        }
+
+        document.getElementById("message").value = "";
+        document.getElementById("file").value = "";
+    }
+
+    db.collection("messages")
+      .orderBy("date")
+      .onSnapshot(snapshot => {
+        messagesDiv.innerHTML = "";
+        snapshot.forEach(doc => {
+            const msg = doc.data();
+            let html = `<b>${msg.user} :</b> `;
+
+            if (msg.text) {
+                html += msg.text;
+            }
+            if (msg.fileUrl) {
+                if (msg.type.startsWith("image")) {
+                    html += `<br><img src="${msg.fileUrl}">`;
+                }
+                if (msg.type.startsWith("video")) {
+                    html += `<br><video src="${msg.fileUrl}" controls></video>`;
+                }
+            }
+
+            messagesDiv.innerHTML += html + "<hr>";
+        });
+      });
+</script>
+
+</body>
+</html>
